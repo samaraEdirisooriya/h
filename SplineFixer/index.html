@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blockchain Health Records – Research Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <script type="module" src="https://unpkg.com/@splinetool/viewer/build/spline-viewer.js"></script>
+  <style>
+    :root{
+      --bg:#0a0f14;
+      --bg2:#0b1a14; /* very dark teal */
+      --fg:#e6f3ee;
+      --muted:#96a3a0;
+      --primary:#00ff9d; /* neon green */
+      --primary-2:#38bdf8; /* cyan accent for gradients */
+      --card:#0f1720cc; /* glass */
+      --stroke:#1f2e2a;
+      --ok:#22c55e;
+      --err:#ef4444;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif; color:var(--fg);
+      background: 
+        radial-gradient(1200px 800px at 10% -10%, rgba(5,54,31,0.85), transparent 60%),
+        radial-gradient(900px 700px at 110% 10%, rgba(6,36,58,0.85), transparent 60%),
+        linear-gradient(180deg, rgba(10,15,20,0.92), rgba(11,26,20,0.92)),
+        url('attached_assets/unblurimageai_Screenshot 2025-08-19 044226_1755758482075.png');
+      background-size: auto, auto, auto, cover;
+      background-position: center, center, center, center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+    }
+
+    /* subtle animated gradient glow */
+    .glow{
+      position:fixed; inset:0; pointer-events:none; z-index:-1;
+      background:
+        radial-gradient(650px 300px at 75% 10%, rgba(0,255,157,.10), transparent 60%),
+        radial-gradient(500px 250px at 15% 85%, rgba(56,189,248,.10), transparent 60%);
+      filter:saturate(120%) blur(0.3px);
+      animation: floatGlow 14s ease-in-out infinite alternate;
+    }
+    @keyframes floatGlow{from{transform:translateY(-2%) scale(1.01)} to{transform:translateY(2%) scale(1)}}
+
+    header{
+      position:sticky; top:0; z-index:50; backdrop-filter:saturate(140%) blur(8px);
+      background:linear-gradient(180deg, rgba(8,12,16,.8), rgba(8,12,16,.35));
+      border-bottom:1px solid var(--stroke);
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:16px 20px}
+    .row{display:flex; gap:14px; align-items:center; justify-content:space-between}
+    .brand{display:flex; gap:12px; align-items:center}
+    .brand img{height:40px; width:40px; border-radius:10px; box-shadow:0 0 0 1px #0a1f17, 0 0 30px rgba(0,255,157,.15)}
+    .brand h1{font-size:18px; margin:0; letter-spacing:.3px}
+    nav a{color:var(--muted); text-decoration:none; padding:10px 12px; border-radius:12px; border:1px solid transparent}
+    nav a:hover{color:var(--fg); border-color:#16352b; background:linear-gradient(180deg, #091a13, #0a1310)}
+
+    .hero{
+      position:relative; height:68vh; min-height:520px; display:grid; grid-template-columns:1.1fr 1fr; gap:24px; align-items:center;
+      padding:26px 20px 10px; max-width:1100px; margin:10px auto 28px;
+    }
+    .hero-text{padding:18px 20px}
+    .kicker{color:#a5bdb4; font-weight:600; letter-spacing:.2em; font-size:12px; text-transform:uppercase}
+    h2.title{font-size:40px; line-height:1.05; margin:8px 0 10px}
+    .title .accent{background:linear-gradient(90deg, var(--primary), var(--primary-2)); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:0 0 20px rgba(0,255,157,.15)}
+    p.lead{color:#c2d5d0; font-size:16px; line-height:1.6}
+    .cta{display:flex; gap:12px; margin-top:16px}
+
+    .btn{
+      padding:12px 16px; border-radius:14px; border:1px solid #16352b; cursor:pointer;
+      background:linear-gradient(180deg,#0c2018,#0a1411); color:var(--fg); font-weight:600;
+      box-shadow: inset 0 0 0 1px #124d34, 0 10px 30px rgba(0,255,157,.08);
+      transition:transform .08s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .btn:hover{ transform: translateY(-1px); border-color:#1a6b4c; box-shadow: inset 0 0 0 1px #1a6b4c, 0 18px 40px rgba(0,255,157,.14)}
+    .btn.primary{ background: linear-gradient(180deg, #072a1a, #091711); border-color:#1a6b4c}
+
+    /* Spline panel - FIXED: Removed pointer-events:none to enable interactivity */
+    .spline-card{
+      position:relative; border:1px solid #103227; border-radius:22px; overflow:hidden; height:100%;
+      background: radial-gradient(120% 120% at 80% 0%, rgba(0,255,157,.08), transparent 60%), #07120e;
+      box-shadow: 0 0 0 1px #0e2a20, 0 40px 80px rgba(0,0,0,.4), inset 0 0 40px rgba(0,255,157,.06);
+    }
+    /* FIXED: Removed pointer-events:none to allow full 3D character interaction */
+    spline-viewer{ 
+      width:100%; 
+      height:100%; 
+      display:block; 
+      /* pointer-events:none removed - now fully interactive */
+    }
+    .spline-gloss{position:absolute; inset:auto 0 0; height:40%; background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.45)); pointer-events:none}
+
+    /* Cards / forms */
+    .grid{max-width:1100px; margin:0 auto; padding:6px 20px 50px; display:grid; grid-template-columns:repeat(12,1fr); gap:18px}
+    .card{
+      grid-column: span 12; padding:18px; border-radius:20px; border:1px solid var(--stroke);
+      background:linear-gradient(180deg, rgba(10,18,16,.65), rgba(8,15,13,.6));
+      box-shadow: 0 10px 50px rgba(0,0,0,.35), inset 0 0 0 1px rgba(77,255,187,.05);
+    }
+    @media(min-width:900px){
+      .card.span6{grid-column:span 6}
+      .card.span4{grid-column:span 4}
+    }
+
+    h3{margin:6px 0 12px; font-size:18px}
+    label{display:block; font-size:12px; color:#a8bbb5; margin:10px 2px 6px}
+    input, select, textarea{
+      width:100%; padding:12px 12px; border-radius:12px; color:var(--fg);
+      background:linear-gradient(180deg,#081511,#07110f); border:1px solid #16352b;
+      outline:none; transition:border-color .15s ease, box-shadow .2s ease; font-size:14px;
+      box-shadow: inset 0 0 0 1px rgba(0,255,157,.08);
+    }
+    input:focus, select:focus, textarea:focus{ border-color:#1a6b4c; box-shadow: 0 0 0 4px rgba(0,255,157,.08)}
+
+    .row2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+    .filebox{border:1px dashed #1a3c31; border-radius:14px; padding:16px; text-align:center}
+
+    .status{display:flex; align-items:center; gap:8px; font-size:13px; color:#9fb6b0}
+    .dot{width:8px; height:8px; border-radius:50%}
+    .ok{background:var(--ok); box-shadow:0 0 10px rgba(34,197,94,.7)}
+    .bad{background:var(--err); box-shadow:0 0 10px rgba(239,68,68,.7)}
+
+    .code{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size:12px; color:#b9d3cc}
+    .link{color:var(--primary); text-decoration:none}
+
+    /* Modal Overlay for Messages */
+    .modal-overlay{
+      position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px);
+      display:none; align-items:center; justify-content:center; z-index:1000;
+    }
+    .modal-overlay.show{display:flex}
+    .modal-content{
+      background:linear-gradient(180deg, rgba(10,18,16,.95), rgba(8,15,13,.95));
+      border:1px solid var(--stroke); border-radius:20px; padding:24px; max-width:500px; width:90%;
+      box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(77,255,187,.1);
+      animation: modalSlideIn 0.3s ease-out;
+    }
+    @keyframes modalSlideIn{from{opacity:0; transform:translateY(-20px)} to{opacity:1; transform:translateY(0)}}
+    
+    .modal-header{
+      display:flex; align-items:center; gap:12px; margin-bottom:16px;
+      font-size:18px; font-weight:600;
+    }
+    .modal-icon{
+      width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    }
+    .modal-icon.success{background:var(--ok); color:#000}
+    .modal-icon.error{background:var(--err); color:#fff}
+    
+    .modal-body{color:#b2c7c1; line-height:1.5; margin-bottom:20px}
+    .modal-actions{display:flex; gap:12px; justify-content:flex-end}
+    
+    /* Hyperledger Explorer Button */
+    .explorer-btn{
+      position:fixed; top:20px; right:20px; z-index:100;
+      padding:10px 16px; border-radius:12px; border:1px solid #1a6b4c;
+      background:linear-gradient(180deg, #072a1a, #091711); color:var(--fg);
+      text-decoration:none; font-weight:600; font-size:14px;
+      box-shadow: inset 0 0 0 1px #124d34, 0 8px 25px rgba(0,255,157,.12);
+      transition:all .2s ease;
+    }
+    .explorer-btn:hover{
+      transform:translateY(-1px); border-color:#22c55e;
+      box-shadow: inset 0 0 0 1px #22c55e, 0 12px 35px rgba(0,255,157,.18);
+    }
+
+    /* Progress Button States */
+    .btn.loading{
+      position:relative; pointer-events:none; opacity:0.8;
+    }
+    .btn.loading::after{
+      content:''; position:absolute; inset:50% auto auto 50%;
+      width:16px; height:16px; margin:-8px 0 0 -8px;
+      border:2px solid transparent; border-top:2px solid var(--fg);
+      border-radius:50%; animation:spin 0.8s linear infinite;
+    }
+    .btn.loading .btn-text{opacity:0}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    
+    /* Toast (legacy support) */
+    .toast{position:fixed; right:16px; bottom:16px; padding:12px 14px; border-radius:12px; border:1px solid #174b38; background:#0a1512; box-shadow:0 20px 40px rgba(0,0,0,.4); display:none}
+    .toast.show{display:block}
+
+    /* Responsive adjustments for Spline viewer */
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr; gap:20px; height:auto; min-height:auto}
+      .spline-card{height:300px; min-height:300px}
+    }
+  </style>
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+  
+  <!-- Hyperledger Explorer Button -->
+  <a href="http://34.27.64.57:8081/#/" target="_blank" class="explorer-btn">
+    🔗 Hyperledger Explorer
+  </a>
+  
+  <header>
+    <div class="wrap">
+      <div class="row">
+        <div class="brand">
+          <!-- Replace the logo src with your university logo URL -->
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Shield_green.svg/1200px-Shield_green.svg.png" alt="University Logo" />
+          <h1>Blockchain Health Records – Research Project</h1>
+        </div>
+        <nav>
+          <a href="#register">Register Patient</a>
+          <a href="#record">Add Record</a>
+          <a href="#history">Patient History</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-text">
+      <div class="kicker">University Research</div>
+      <h2 class="title">Secure <span class="accent">Blockchain‑based</span> Health Record Management</h2>
+      <p class="lead">A minimal dark, gradient‑glow UI that talks to our Node/Express + Hyperledger Fabric + IPFS API. Register patients, upload medical records to IPFS, and retrieve history – all from your browser.</p>
+      <div class="cta">
+        <button class="btn primary" onclick="document.querySelector('#register').scrollIntoView({behavior:'smooth'})">Get Started</button>
+        <button class="btn" onclick="pingHealth()">Check API Health</button>
+      </div>
+      <div style="margin-top:10px" class="status"><span id="healthDot" class="dot bad"></span><span id="healthTxt">API: not checked</span></div>
+      <div style="margin-top:8px; font-size:12px; color:#87a199">API Base: <span class="code" id="apiBaseShow"></span></div>
+    </div>
+    <div class="spline-card">
+      <!-- Updated Spline 3D character with new scene -->
+      <spline-viewer url="https://prod.spline.design/jt3Pz8-7QTV5N2Br/scene.splinecode"></spline-viewer>
+      <div class="spline-gloss"></div>
+    </div>
+  </section>
+
+  <main class="grid">
+    <!-- API Base Config -->
+    <section class="card span6" id="config">
+      <h3>Configuration</h3>
+      <label>Backend API Base URL</label>
+      <input id="apiBase" placeholder="e.g. http://34.27.64.57:3000" />
+      <div class="row" style="margin-top:10px; gap:10px">
+        <button class="btn" onclick="saveApiBase()">Save</button>
+        <button class="btn" onclick="pingHealth()">Ping /health</button>
+      </div>
+      <p style="margin-top:10px; color:#9ab3ad; font-size:13px">Set this to your running Express API. CORS should be enabled there already.</p>
+    </section>
+
+    <!-- Register Patient -->
+    <section class="card span6" id="register">
+      <h3>Register Patient</h3>
+      <div class="row2">
+        <div>
+          <label>National ID *</label>
+          <input id="r_nid" placeholder="e.g. 199012345678" />
+        </div>
+        <div>
+          <label>Name *</label>
+          <input id="r_name" placeholder="e.g. Jane Doe" />
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Gender</label>
+          <select id="r_gender">
+            <option value="">—</option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label>Blood Type</label>
+          <select id="r_blood">
+            <option value="">—</option>
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Address</label>
+          <input id="r_addr" placeholder="Address" />
+        </div>
+        <div>
+          <label>Phone</label>
+          <input id="r_phone" placeholder="+94…" />
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Country</label>
+          <input id="r_country" placeholder="Sri Lanka" />
+        </div>
+        <div>
+          <label>Age</label>
+          <input id="r_age" type="number" min="0" />
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Height (cm)</label>
+          <input id="r_height" type="number" min="0" />
+        </div>
+        <div>
+          <label>Weight (kg)</label>
+          <input id="r_weight" type="number" min="0" />
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <button id="registerBtn" class="btn primary" onclick="registerPatient()">
+          <span class="btn-text">Submit Registration</span>
+        </button>
+      </div>
+      <div style="margin-top:10px" class="code" id="r_out"></div>
+    </section>
+
+    <!-- Add Record -->
+    <section class="card span6" id="record">
+      <h3>Add Medical Record</h3>
+      <div class="row2">
+        <div>
+          <label>Patient ID (National ID) *</label>
+          <input id="m_pid" placeholder="199012345678" />
+        </div>
+        <div>
+          <label>Record Type *</label>
+          <input id="m_type" placeholder="e.g. Lab Report" />
+        </div>
+      </div>
+      <label>Description</label>
+      <textarea id="m_desc" rows="3" placeholder="Short description"></textarea>
+      <label>Attach File (optional)</label>
+      <div class="filebox">
+        <input id="m_file" type="file" />
+        <div style="font-size:12px; color:#8eaaa3; margin-top:6px">PDF, images, etc. are uploaded to IPFS via the API.</div>
+      </div>
+      <div style="margin-top:12px">
+        <button id="recordBtn" class="btn primary" onclick="addRecord()">
+          <span class="btn-text">Upload & Submit</span>
+        </button>
+      </div>
+      <div style="margin-top:10px" class="code" id="m_out"></div>
+    </section>
+
+    <!-- History -->
+    <section class="card span6" id="history">
+      <h3>Get Patient History</h3>
+      <label>Patient ID (National ID) *</label>
+      <input id="h_pid" placeholder="199012345678" />
+      <div style="margin-top:12px">
+        <button id="historyBtn" class="btn" onclick="getHistory()">
+          <span class="btn-text">Fetch History</span>
+        </button>
+      </div>
+      <div style="margin-top:10px" class="code" id="h_out"></div>
+    </section>
+
+    <!-- Info -->
+    <section class="card span12" id="about">
+      <h3>About This Project</h3>
+      <p style="color:#b2c7c1; line-height:1.6">
+        This is a research prototype demonstrating a <strong>blockchain-based health record management system</strong> with:
+      </p>
+      <ul style="color:#9fb6b0; margin:8px 0 16px 20px">
+        <li><strong>Hyperledger Fabric</strong> for secure, permissioned blockchain storage</li>
+        <li><strong>IPFS</strong> for decentralized file storage of medical documents</li>
+        <li><strong>Node.js/Express API</strong> backend with REST endpoints</li>
+        <li><strong>Interactive 3D visualization</strong> powered by Spline</li>
+      </ul>
+      <p style="color:#9fb6b0; font-size:14px">
+        The system allows healthcare providers to register patients, upload medical records securely to IPFS, 
+        and track patient history on an immutable blockchain ledger. All data is cryptographically secured and 
+        access-controlled through the blockchain network.
+      </p>
+      <div style="margin-top:16px; padding:12px; border:1px solid #1a3c31; border-radius:12px; background:rgba(0,255,157,.03)">
+        <div style="color:#87d4a8; font-size:12px; font-weight:600; margin-bottom:4px">🔬 RESEARCH NOTE</div>
+        <div style="color:#a5bdb4; font-size:13px">
+          This demo interfaces with a live blockchain network. Patient data is stored on distributed ledgers 
+          and medical files are pinned to IPFS nodes for permanent, tamper-proof storage.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal notification overlay -->
+  <div id="modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div id="modalIcon" class="modal-icon success">✓</div>
+        <span id="modalTitle">Action Completed</span>
+      </div>
+      <div id="modalBody" class="modal-body">
+        Your request has been processed successfully.
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification (legacy) -->
+  <div id="toast" class="toast">
+    <span id="toastMsg">Action completed</span>
+  </div>
+
+  <script>
+    // --- Basic state ---
+    const apiBaseInput = document.getElementById('apiBase');
+    const apiBaseShow  = document.getElementById('apiBaseShow');
+    const toast = document.getElementById('toast');
+
+    function getApiBase(){
+      const saved = localStorage.getItem('API_BASE');
+      if (saved) return saved;
+      
+      // Auto-detect based on current environment
+      if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        return 'http://localhost:3000';
+      } else {
+        return 'http://34.27.64.57:3000';
+      }
+    }
+    function setApiBase(v){
+      localStorage.setItem('API_BASE', v);
+      apiBaseShow.textContent = v || '(not set)';
+    }
+    function saveApiBase(){ setApiBase(apiBaseInput.value.trim()); showToast('Saved API base'); }
+
+    // init from storage
+    apiBaseInput.value = getApiBase();
+    apiBaseShow.textContent = getApiBase() || '(not set)';
+
+    function showToast(msg){
+      toast.textContent = msg; toast.classList.add('show');
+      setTimeout(()=>toast.classList.remove('show'), 2200);
+    }
+
+    // Show modal notification
+    function showModal(title, message, type = 'success') {
+      const modal = document.getElementById('modal');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      const modalIcon = document.getElementById('modalIcon');
+      
+      modalTitle.textContent = title;
+      modalBody.textContent = message;
+      
+      if (type === 'success') {
+        modalIcon.className = 'modal-icon success';
+        modalIcon.textContent = '✓';
+      } else if (type === 'error') {
+        modalIcon.className = 'modal-icon error';
+        modalIcon.textContent = '⚠';
+      }
+      
+      modal.classList.add('show');
+    }
+
+    // Close modal
+    function closeModal() {
+      document.getElementById('modal').classList.remove('show');
+    }
+
+    // --- Health ---
+    async function pingHealth(){
+      const base = getApiBase();
+      const dot = document.getElementById('healthDot');
+      const txt = document.getElementById('healthTxt');
+      if(!base){ showModal('Configuration Error', 'Set API Base first', 'error'); return; }
+      
+      console.log('Pinging API:', base + '/health');
+      txt.textContent = 'API: checking...';
+      dot.className = 'dot bad';
+      
+      try{
+        // Try with fetch timeout
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+        
+        const r = await fetch(base + '/health', {
+          method: 'GET',
+          mode: 'cors',
+          signal: controller.signal,
+          headers: {
+            'Accept': 'application/json'
+          }
+        });
+        
+        clearTimeout(timeoutId);
+        console.log('Response status:', r.status);
+        console.log('Response headers:', [...r.headers.entries()]);
+        
+        const j = await r.json();
+        console.log('Response data:', j);
+        
+        if(j && j.ok){ 
+          dot.className = 'dot ok'; 
+          txt.textContent = 'API: healthy'; 
+          showModal('API Status', 'API is healthy and responding correctly', 'success');
+        }
+        else{ 
+          dot.className = 'dot bad'; 
+          txt.textContent = 'API: not healthy'; 
+          showModal('API Error', 'API responded but not healthy', 'error');
+        }
+      }catch(e){ 
+        console.error('API ping error:', e);
+        dot.className = 'dot bad'; 
+        txt.textContent = 'API: unreachable'; 
+        
+        // Provide specific error guidance
+        let errorMsg = `Cannot reach API server: ${e.message}`;
+        if (e.name === 'AbortError') {
+          errorMsg = 'Request timed out after 10 seconds. The API server may be slow or down.';
+        } else if (e.message.includes('Failed to fetch')) {
+          errorMsg = 'Network error - cannot connect to API server. This might be due to:\n• Server is down\n• CORS policy blocking request\n• Network firewall blocking external requests\n• Wrong API URL';
+        }
+        
+        showModal('Connection Error', errorMsg, 'error');
+      }
+    }
+
+    // --- Register Patient ---
+    async function registerPatient(){
+      const base = getApiBase(); if(!base) return showModal('Configuration Error', 'Set API Base first', 'error');
+      
+      const registerBtn = document.getElementById('registerBtn');
+      if(registerBtn) registerBtn.classList.add('loading');
+      
+      const body = {
+        nationalId: val('r_nid'), name: val('r_name'), gender: val('r_gender'), bloodType: val('r_blood'),
+        address: val('r_addr'), phone: val('r_phone'), country: val('r_country'), age: val('r_age'),
+        height: val('r_height'), weight: val('r_weight')
+      };
+      if(!body.nationalId || !body.name){ 
+        if(registerBtn) registerBtn.classList.remove('loading');
+        return showModal('Validation Error', 'National ID and Name are required', 'error'); 
+      }
+      try{
+        const res = await fetch(base + '/patients', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+        const j = await res.json();
+        out('r_out', JSON.stringify(j, null, 2));
+        if(res.ok) {
+          showModal('Registration Successful', `Patient "${body.name}" (${body.nationalId}) registered successfully`, 'success');
+          // Clear form
+          document.querySelectorAll('#register input, #register select').forEach(el => el.value = '');
+        } else {
+          showModal('Registration Failed', j.error || 'Registration failed', 'error');
+        }
+      }catch(e){ 
+        out('r_out', 'Error: '+e.message); 
+        showModal('Network Error', 'Failed to connect to API: ' + e.message, 'error');
+      } finally {
+        if(registerBtn) registerBtn.classList.remove('loading');
+      }
+    }
+
+    // --- Add Record ---
+    async function addRecord(){
+      const base = getApiBase(); if(!base) return showModal('Configuration Error', 'Set API Base first', 'error');
+      
+      const recordBtn = document.getElementById('recordBtn');
+      if(recordBtn) recordBtn.classList.add('loading');
+      
+      const fd = new FormData();
+      const pid = val('m_pid'); const type = val('m_type');
+      if(!pid || !type) {
+        if(recordBtn) recordBtn.classList.remove('loading');
+        return showModal('Validation Error', 'Patient ID and Record Type are required', 'error');
+      }
+      fd.append('patientId', pid);
+      fd.append('type', type);
+      fd.append('description', val('m_desc'));
+      const f = document.getElementById('m_file').files[0];
+      if(f) fd.append('file', f);
+      try{
+        const res = await fetch(base + '/records', { method:'POST', body: fd });
+        const j = await res.json();
+        out('m_out', JSON.stringify(j, null, 2));
+        if(j && j.ipfsGatewayUrl){
+          const link = document.createElement('a'); link.href = j.ipfsGatewayUrl; link.textContent = 'Open IPFS file'; link.target = '_blank'; link.className = 'link';
+          const wrap = document.getElementById('m_out'); wrap.appendChild(document.createElement('br')); wrap.appendChild(link);
+        }
+        if(res.ok) {
+          let msg = `Medical record "${type}" for patient ${pid} added successfully`;
+          if(j.ipfsHash) msg += `. File uploaded to IPFS: ${j.ipfsHash}`;
+          showModal('Record Added', msg, 'success');
+          // Clear form
+          document.querySelectorAll('#record input, #record textarea').forEach(el => el.value = '');
+          document.getElementById('m_file').value = '';
+        } else {
+          showModal('Upload Failed', j.error || 'Failed to add record', 'error');
+        }
+      }catch(e){ 
+        out('m_out', 'Error: '+e.message); 
+        showModal('Network Error', 'Failed to connect to API: ' + e.message, 'error');
+      } finally {
+        if(recordBtn) recordBtn.classList.remove('loading');
+      }
+    }
+
+    // --- History ---
+    async function getHistory(){
+      const base = getApiBase(); if(!base) return showModal('Configuration Error', 'Set API Base first', 'error');
+      
+      const historyBtn = document.getElementById('historyBtn');
+      if(historyBtn) historyBtn.classList.add('loading');
+      
+      const pid = val('h_pid'); 
+      if(!pid) {
+        if(historyBtn) historyBtn.classList.remove('loading');
+        return showModal('Validation Error', 'Enter Patient ID', 'error');
+      }
+      try{
+        const res = await fetch(base + '/patients/' + encodeURIComponent(pid));
+        const txt = await res.text();
+        // Try to pretty print JSON if possible
+        try{ out('h_out', JSON.stringify(JSON.parse(txt), null, 2)); }
+        catch{ out('h_out', txt); }
+        if(res.ok) {
+          showModal('History Retrieved', `Successfully retrieved history for patient ${pid}`, 'success');
+        } else {
+          showModal('Retrieval Failed', 'Failed to load patient history', 'error');
+        }
+      }catch(e){ 
+        out('h_out', 'Error: '+e.message); 
+        showModal('Network Error', 'Failed to connect to API: ' + e.message, 'error');
+      } finally {
+        if(historyBtn) historyBtn.classList.remove('loading');
+      }
+    }
+
+    // Close modal when clicking outside
+    document.addEventListener('click', function(e) {
+      const modal = document.getElementById('modal');
+      if (e.target === modal) {
+        closeModal();
+      }
+    });
+
+    // Close modal with Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    // helpers
+    function val(id){ return document.getElementById(id).value.trim(); }
+    function out(id, text){ document.getElementById(id).textContent = text; }
+  </script>
+</body>
+</html>

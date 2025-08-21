@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Connection Test</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1a1a1a; color: #00ff9d; }
+        .test { margin: 10px 0; padding: 10px; border: 1px solid #333; }
+        .success { color: #00ff9d; }
+        .error { color: #ff4444; }
+        button { padding: 10px; margin: 5px; background: #333; color: white; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>API Connection Test</h1>
+    
+    <div class="test">
+        <h3>Direct curl test (from console):</h3>
+        <pre>curl -v http://34.27.64.57:3000/health</pre>
+        <p>This works ✓ (verified working)</p>
+    </div>
+
+    <div class="test">
+        <h3>Browser fetch test:</h3>
+        <button onclick="testAPI()">Test API Connection</button>
+        <div id="result"></div>
+    </div>
+
+    <div class="test">
+        <h3>Alternative endpoints to test:</h3>
+        <button onclick="testEndpoint('http://localhost:3000/health')">localhost:3000</button>
+        <button onclick="testEndpoint('http://127.0.0.1:3000/health')">127.0.0.1:3000</button>
+        <button onclick="testEndpoint('http://34.27.64.57:3000/health')">34.27.64.57:3000</button>
+        <div id="altResult"></div>
+    </div>
+
+    <script>
+        async function testAPI() {
+            const result = document.getElementById('result');
+            result.innerHTML = '<span style="color: yellow;">Testing...</span>';
+            
+            try {
+                console.log('Testing fetch to API...');
+                const response = await fetch('http://34.27.64.57:3000/health', {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                
+                console.log('Response:', response);
+                const data = await response.json();
+                console.log('Data:', data);
+                
+                result.innerHTML = `<span class="success">SUCCESS: ${JSON.stringify(data)}</span>`;
+            } catch (error) {
+                console.error('Error:', error);
+                result.innerHTML = `<span class="error">ERROR: ${error.message}</span>`;
+            }
+        }
+
+        async function testEndpoint(url) {
+            const result = document.getElementById('altResult');
+            result.innerHTML = '<span style="color: yellow;">Testing ' + url + '...</span>';
+            
+            try {
+                const response = await fetch(url, {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                
+                const data = await response.json();
+                result.innerHTML = `<span class="success">SUCCESS on ${url}: ${JSON.stringify(data)}</span>`;
+            } catch (error) {
+                result.innerHTML = `<span class="error">ERROR on ${url}: ${error.message}</span>`;
+            }
+        }
+    </script>
+</body>
+</html>
